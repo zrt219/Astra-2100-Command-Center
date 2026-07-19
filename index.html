@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASTRA-2100 Command Center</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <!-- Ethers.js v5 -->
+    <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Chart.js 4.4.1 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: #030a0d;
+            background-image:
+                radial-gradient(at 50% 0%, rgba(0, 242, 254, 0.05) 0px, transparent 50%),
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 100%, 100% 4px, 6px 100%;
+            color: #00ffcc;
+        }
+
+        .font-mono-tech {
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Glow effect */
+        .neon-glow-teal {
+            text-shadow: 0 0 10px rgba(0, 255, 204, 0.6), 0 0 20px rgba(0, 255, 204, 0.3);
+        }
+
+        .border-neon {
+            border: 1px solid rgba(0, 255, 204, 0.3);
+            box-shadow: 0 0 15px rgba(0, 255, 204, 0.1) inset, 0 0 10px rgba(0, 255, 204, 0.1);
+        }
+
+        .border-neon:hover {
+            border: 1px solid rgba(0, 255, 204, 0.8);
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.2) inset, 0 0 15px rgba(0, 255, 204, 0.2);
+        }
+
+        .border-neon-red {
+            border: 1px solid rgba(255, 0, 102, 0.3);
+            box-shadow: 0 0 15px rgba(255, 0, 102, 0.1) inset, 0 0 10px rgba(255, 0, 102, 0.1);
+        }
+
+        .border-neon-red:hover {
+            border: 1px solid rgba(255, 0, 102, 0.8);
+            box-shadow: 0 0 20px rgba(255, 0, 102, 0.2) inset, 0 0 15px rgba(255, 0, 102, 0.2);
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #02070a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #00ffcc;
+            border-radius: 2px;
+        }
+
+        /* Scanline Overlay effect */
+        .scanlines {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            background-size: 100% 3px, 3px 100%;
+            z-index: 9999;
+            pointer-events: none;
+        }
+
+        .terminal-feed {
+            background-color: rgba(3, 10, 13, 0.9);
+        }
+    </style>
+</head>
+<body class="min-h-screen overflow-x-hidden flex flex-col selection:bg-teal-900 selection:text-teal-300">
+    <div class="scanlines"></div>
+
+    <!-- MAIN NAV HEADER -->
+    <header class="w-full border-b border-teal-500/30 bg-black/70 backdrop-blur-md px-6 py-4 flex flex-wrap items-center justify-between z-10">
+        <div class="flex items-center space-x-3">
+            <div class="relative w-10 h-10 border border-teal-400 rounded-full flex items-center justify-center animate-pulse">
+                <i data-lucide="compass" class="text-teal-400 w-6 h-6 animate-spin" style="animation-duration: 20s;"></i>
+            </div>
+            <div>
+                <h1 class="text-2xl font-orbitron font-black uppercase tracking-widest text-teal-300 neon-glow-teal">ASTRA-2100</h1>
+                <p class="text-xs font-mono-tech text-teal-500 uppercase tracking-widest">Global Cartographic & Spatial Survey Control</p>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-6">
+            <div class="hidden lg:flex items-center space-x-4 font-mono-tech text-xs text-teal-400/80">
+                <div class="flex items-center space-x-2 border-r border-teal-500/20 pr-4">
+                    <span class="w-2 h-2 bg-teal-400 rounded-full animate-ping"></span>
+                    <span>NET: XRPL EVM SIDECHAIN TESTNET</span>
+                </div>
+                <div class="flex items-center space-x-2 border-r border-teal-500/20 pr-4">
+                    <span>CHAIN_ID: <span class="text-teal-300 font-bold">1449000</span></span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span>SYS_LATENCY: <span id="ping-latency" class="text-teal-300 font-bold">24ms</span></span>
+                </div>
+            </div>
+
+            <button id="wallet-connect-btn" class="border-neon px-5 py-2 rounded bg-black/60 font-orbitron text-xs font-bold uppercase tracking-wider text-teal-300 transition-all active:scale-95 flex items-center space-x-2">
+                <i data-lucide="wallet" class="w-4 h-4 text-teal-400"></i>
+                <span id="wallet-btn-text">INITIALIZE LINK</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN BODY SECTION -->
+    <main class="flex-grow p-4 lg:p-6 grid grid-cols-1 xl:grid-cols-12 gap-6">
+
+        <!-- LEFT CONTROL PANEL (3 COLS) -->
+        <section class="xl:col-span-3 flex flex-col space-y-6">
+
+            <!-- SYSTEM STATUS CONTAINER -->
+            <div class="border-neon bg-black/50 backdrop-blur-md rounded p-4 flex flex-col space-y-4">
+                <h2 class="text-lg font-orbitron font-bold uppercase border-b border-teal-500/20 pb-2 text-teal-300 flex items-center space-x-2">
+                    <i data-lucide="cpu" class="w-5 h-5 text-teal-400"></i>
+                    <span>SYSTEM CORE</span>
+                </h2>
+                <div class="grid grid-cols-2 gap-4 font-mono-tech text-xs">
+                    <div class="bg-black/60 border border-teal-900 p-2 rounded">
+                        <span class="text-teal-600 block uppercase">Cartographer ID</span>
+                        <span id="cartographer-id" class="text-teal-300 font-bold">ZRT-219-NEXUS</span>
+                    </div>
+                    <div class="bg-black/60 border border-teal-900 p-2 rounded">
+                        <span class="text-teal-600 block uppercase">Mission Target</span>
+                        <span id="mission-target" class="text-teal-300 font-bold">CHALLENGER DEEP</span>
+                    </div>
+                    <div class="bg-black/60 border border-teal-900 p-2 rounded">
+                        <span class="text-teal-600 block uppercase">Active Scanners</span>
+                        <span id="active-scanners-count" class="text-teal-300 font-bold">4 Nodes</span>
+                    </div>
+                    <div class="bg-black/60 border border-teal-900 p-2 rounded">
+                        <span class="text-teal-600 block uppercase">Mapped Volume</span>
+                        <span id="mapped-volume-count" class="text-teal-300 font-bold">4.82 M m³</span>
+                    </div>
+                </div>
+                <div class="flex flex-col space-y-2 text-xs font-mono-tech border-t border-teal-500/10 pt-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-teal-500/80">OPC UA Telemetry Feed</span>
+                        <span class="text-emerald-400 font-bold uppercase flex items-center"><span class="w-1.5 h-1.5 bg-emerald-400 rounded-full inline-block mr-1.5 animate-pulse"></span>ONLINE</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-teal-500/80">LiDAR Point Cloud Buffer</span>
+                        <span class="text-emerald-400 font-bold uppercase flex items-center"><span class="w-1.5 h-1.5 bg-emerald-400 rounded-full inline-block mr-1.5 animate-pulse"></span>98.4%</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-teal-500/80">Bathymetric Sonar Stream</span>
+                        <span class="text-amber-400 font-bold uppercase flex items-center"><span class="w-1.5 h-1.5 bg-amber-400 rounded-full inline-block mr-1.5 animate-pulse"></span>SYNCING</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CONTROLS & ON-CHAIN ACTIONS -->
+            <div class="border-neon bg-black/50 backdrop-blur-md rounded p-4 flex flex-col space-y-4">
+                <h2 class="text-lg font-orbitron font-bold uppercase border-b border-teal-500/20 pb-2 text-teal-300 flex items-center space-x-2">
+                    <i data-lucide="cog" class="w-5 h-5 text-teal-400"></i>
+                    <span>SPATIAL ACTIONS</span>
+                </h2>
+
+                <div class="flex flex-col space-y-3">
+                    <!-- TARGET SWITCHER -->
+                    <div>
+                        <label class="text-xs font-mono-tech text-teal-500 uppercase block mb-1">Select Mapping Mission</label>
+                        <select id="mission-select" class="w-full bg-black border border-teal-500/30 p-2 rounded text-xs font-mono-tech text-teal-300 focus:outline-none focus:border-teal-400">
+                            <option value="mariana">Mariana Trench Sonar Sweep</option>
+                            <option value="olympus">Olympus Mons LiDAR Cartography</option>
+                            <option value="europa">Europa Sub-ice Core Grid</option>
+                        </select>
+                    </div>
+
+                    <div class="border-t border-teal-500/10 my-1"></div>
+
+                    <!-- WRITE FUNCTION 1: REGISTER SURVEYOR NODE -->
+                    <div class="space-y-2">
+                        <span class="text-xs font-orbitron text-teal-300 font-bold uppercase block">Register Surveyor Node</span>
+                        <input type="text" id="reg-node-name" placeholder="Surveyor Name (e.g. ASTRA-07)" class="w-full bg-black border border-teal-500/30 p-2 rounded text-xs font-mono-tech text-teal-300 focus:outline-none focus:border-teal-400">
+                        <input type="text" id="reg-node-wallet" placeholder="Operator Wallet Address" class="w-full bg-black border border-teal-500/30 p-2 rounded text-xs font-mono-tech text-teal-300 focus:outline-none focus:border-teal-400">
+                        <button id="register-node-btn" class="w-full border-neon px-4 py-2 rounded bg-teal-950/40 text-xs font-orbitron font-bold text-teal-300 uppercase hover:bg-teal-900/40 transition-all flex items-center justify-center space-x-2">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <span>BROADCAST REGISTER</span>
+                        </button>
+                    </div>
+
+                    <div class="border-t border-teal-500/10 my-1"></div>
+
+                    <!-- WRITE FUNCTION 2: STORE VOXEL HASH -->
+                    <div class="space-y-2">
+                        <span class="text-xs font-orbitron text-teal-300 font-bold uppercase block">Store Voxel State Hash</span>
+                        <input type="text" id="store-sector" placeholder="Spatial Sector (e.g., MARIANA-SEC-4)" class="w-full bg-black border border-teal-500/30 p-2 rounded text-xs font-mono-tech text-teal-300 focus:outline-none focus:border-teal-400">
+                        <input type="text" id="store-hash" placeholder="Voxel State Multi-hash (SHA-256)" class="w-full bg-black border border-teal-500/30 p-2 rounded text-xs font-mono-tech text-teal-300 focus:outline-none focus:border-teal-400">
+                        <button id="store-hash-btn" class="w-full border-neon px-4 py-2 rounded bg-teal-950/40 text-xs font-orbitron font-bold text-teal-300 uppercase hover:bg-teal-900/40 transition-all flex items-center justify-center space-x-2">
+                            <i data-lucide="shield-check" class="w-4 h-4"></i>
+                            <span>ANCHOR SPATIAL HASH</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- CENTER DISPLAY PANEL (6 COLS) -->
+        <section class="xl:col-span-6 flex flex-col space-y-6">
+
+            <!-- 3D WEBGL CARTO VIEWPORT -->
+            <div class="border-neon bg-black/60 rounded flex flex-col relative h-[450px]">
+                <div class="absolute top-4 left-4 z-10 font-orbitron text-xs tracking-widest text-teal-300 bg-black/80 px-3 py-1.5 border border-teal-500/30 rounded flex items-center space-x-2">
+                    <span class="w-1.5 h-1.5 bg-rose-500 rounded-full animate-ping"></span>
+                    <span id="viewport-title">LIVE RASTER / BATHYMETRIC SCAN FEED</span>
+                </div>
+
+                <div class="absolute top-4 right-4 z-10 flex space-x-2">
+                    <button id="btn-toggle-scanlines" class="bg-black/80 border border-teal-500/30 hover:border-teal-300 text-teal-400 p-1.5 rounded transition-all" title="Toggle Scanline Filter">
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                    </button>
+                    <button id="btn-reset-camera" class="bg-black/80 border border-teal-500/30 hover:border-teal-300 text-teal-400 p-1.5 rounded transition-all" title="Reset Viewport Center">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Three.js Canvas Container -->
+                <div id="canvas-container" class="w-full h-full cursor-grab active:cursor-grabbing rounded"></div>
+
+                <!-- Bottom Telemetry HUD overlay -->
+                <div class="absolute bottom-4 left-4 right-4 z-10 grid grid-cols-3 gap-2 text-[10px] font-mono-tech text-teal-400 bg-black/80 p-3 border border-teal-500/30 rounded">
+                    <div>
+                        <span class="text-teal-600 block uppercase">RAYCAST_HIT_COORD</span>
+                        <span id="hud-raycast-coord" class="text-teal-300 font-bold">-10994.22m, X:47.33, Y:-122.91</span>
+                    </div>
+                    <div>
+                        <span class="text-teal-600 block uppercase">DECIBEL_RESONANCE</span>
+                        <span id="hud-sonar-res" class="text-teal-300 font-bold">142.4 dB (12kHz sonar)</span>
+                    </div>
+                    <div>
+                        <span class="text-teal-600 block uppercase">VOXELIZATION_RESOLUTION</span>
+                        <span id="hud-voxel-res" class="text-teal-300 font-bold">0.15m³ spatial mesh grid</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TRANSACTION PROGRESS TERMINAL & LIVE EVENTS -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                <!-- TRANSACTIONS LIFECYCLE MONITOR -->
+                <div class="border-neon bg-black/50 backdrop-blur-md rounded p-4 flex flex-col h-[200px]">
+                    <h2 class="text-sm font-orbitron font-bold uppercase border-b border-teal-500/20 pb-1 text-teal-300 flex items-center justify-between">
+                        <span class="flex items-center space-x-1.5">
+                            <i data-lucide="activity" class="w-4 h-4 text-teal-400"></i>
+                            <span>WEB3 TX PROGRESS</span>
+                        </span>
+                        <span id="tx-status-badge" class="text-[10px] bg-teal-900/50 border border-teal-400 px-1.5 rounded text-teal-300">IDLE</span>
+                    </h2>
+                    <div class="flex-grow flex flex-col justify-center space-y-2 py-2">
+                        <!-- Gas estimation step -->
+                        <div id="step-gas" class="flex items-center space-x-3 text-xs font-mono-tech text-teal-600">
+                            <span class="w-5 h-5 rounded-full border border-current flex items-center justify-center font-bold text-[10px]">1</span>
+                            <span>Estimate Resource Cost (Gas)</span>
+                        </div>
+                        <!-- Broadcast signature -->
+                        <div id="step-broadcast" class="flex items-center space-x-3 text-xs font-mono-tech text-teal-600">
+                            <span class="w-5 h-5 rounded-full border border-current flex items-center justify-center font-bold text-[10px]">2</span>
+                            <span>Sign & Broadcast payload to RPC</span>
+                        </div>
+                        <!-- Mining consensus -->
+                        <div id="step-mine" class="flex items-center space-x-3 text-xs font-mono-tech text-teal-600">
+                            <span class="w-5 h-5 rounded-full border border-current flex items-center justify-center font-bold text-[10px]">3</span>
+                            <span>Miner Pack & Consensus finality</span>
+                        </div>
+                        <!-- Confirmation state -->
+                        <div id="step-confirm" class="flex items-center space-x-3 text-xs font-mono-tech text-teal-600">
+                            <span class="w-5 h-5 rounded-full border border-current flex items-center justify-center font-bold text-[10px]">4</span>
+                            <span>State confirmed & ledger finalized</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- REAL-TIME LOG TERMINAL -->
+                <div class="border-neon bg-black/50 backdrop-blur-md rounded p-4 flex flex-col h-[200px]">
+                    <h2 class="text-sm font-orbitron font-bold uppercase border-b border-teal-500/20 pb-1 text-teal-300 flex items-center justify-between">
+                        <span class="flex items-center space-x-1.5">
+                            <i data-lucide="terminal" class="w-4 h-4 text-teal-400"></i>
+                            <span>TELEMETRY CONSOLE FEED</span>
+                        </span>
+                        <button id="clear-console-btn" class="text-[10px] border border-teal-500/30 px-1.5 rounded hover:border-teal-300 text-teal-400 transition-all">CLEAR</button>
+                    </h2>
+                    <div id="terminal-content" class="flex-grow overflow-y-auto font-mono-tech text-[11px] text-teal-400/80 space-y-1 mt-2 pr-1 select-text">
+                        <div class="text-teal-600">[05:50:01] Initializing Astra-2100 command framework...</div>
+                        <div class="text-teal-600">[05:50:02] Establishing web3 connection state...</div>
+                        <div class="text-teal-600">[05:50:03] Listening for bathymetric coordinates...</div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- RIGHT EXPERT & CO-PILOT PANEL (3 COLS) -->
+        <section class="xl:col-span-3 flex flex-col space-y-6">
+
+            <!-- COGNITIVE CO-PILOT CHAT -->
+            <div class="border-neon bg-black/50 backdrop-blur-md rounded p-4 flex flex-col h-[340px]">
+                <h2 class="text-lg font-orbitron font-bold uppercase border-b border-teal-500/20 pb-2 text-teal-300 flex items-center justify-between">
+                    <span class="flex items-center space-x-2">
+                        <i data-lucide="message-square" class="w-5 h-5 text-teal-400"></i>
+                        <span>ASTRA COGNITIVE CO-PILOT</span>
+                    </span>
+                    <span class="w-2 h-2 bg-emerald-400 rounded-full animate-ping"></span>
+                </h2>
+
+                <div id="copilot-chat-box" class="flex-grow overflow-y-auto font-mono-tech text-[11px] space-y-3 my-3 pr-1 select-text">
+                    <!-- Default message -->
+                    <div class="bg-teal-950/20 border border-teal-950 p-2.5 rounded">
+                        <span class="text-teal-300 font-bold block mb-1">ASTRA_AI_CORE v2.1:</span>
+                        Greetings, Trainee Cartographer. I am the Astra Cognitive Engine. I am academically grounded in bathymetric SLAM, ocean ridge sensor fusion, and multi-spectral LiDAR terrain generation. Ask me anything regarding bathymetry, LiDAR scan procedures, or on-chain spatial ledgers.
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-2">
+                    <input type="text" id="copilot-input" placeholder="Query SLAM, Sonar, LiDAR..." class="flex-grow bg-black border border-teal-500/30 p-2 rounded text-xs font-mono-tech text-teal-300 focus:outline-none focus:border-teal-400">
+                    <button id="copilot-send-btn" class="border-neon p-2 rounded bg-teal-950/40 text-teal-300 transition-all hover:bg-teal-900/40">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ANALYTICS DIAGRAM (CHART) -->
+            <div class="border-neon bg-black/50 backdrop-blur-md rounded p-4 flex flex-col h-[280px]">
+                <h2 class="text-lg font-orbitron font-bold uppercase border-b border-teal-500/20 pb-2 text-teal-300 flex items-center space-x-2">
+                    <i data-lucide="bar-chart-2" class="w-5 h-5 text-teal-400"></i>
+                    <span>SCANNER DRIFT ANALYTICS</span>
+                </h2>
+                <div class="flex-grow flex items-center justify-center relative min-h-[180px] p-1">
+                    <canvas id="scannerDriftChart" class="w-full h-full"></canvas>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="w-full border-t border-teal-500/30 bg-black/80 py-3 px-6 text-center text-xs font-mono-tech text-teal-600 mt-auto flex flex-wrap justify-between items-center z-10">
+        <div>
+            &copy; 2026 ASTRA CARTOGRAPHY FOUNDATION. SPATIAL PROTOCOL ENCRYPTED.
+        </div>
+        <div class="flex space-x-4">
+            <span class="hover:text-teal-300 cursor-pointer">TERMS</span>
+            <span>&bull;</span>
+            <span class="hover:text-teal-300 cursor-pointer">SECURITY PROTOCOL</span>
+            <span>&bull;</span>
+            <span class="hover:text-teal-300 cursor-pointer">PURDUE-DMZ ZONE MAP</span>
+        </div>
+    </footer>
+
+    <!-- INTERACTIVE APP JS -->
+    <script>
+        // Initiate Lucide Icons
+        lucide.createIcons();
+
+        // 1. CHOPILOT CHAT ENGINE & DYNAMIC LEARNING STATE
+        const copilotChatBox = document.getElementById('copilot-chat-box');
+        const copilotInput = document.getElementById('copilot-input');
+        const copilotSendBtn = document.getElementById('copilot-send-btn');
+
+        const knowledgeResponses = {
+            slam: "The SLAM (Simultaneous Localization and Mapping) mechanism relies on sub-surface acoustics or multi-pulse LiDAR. Grounded in Smith (2025) — 'Multi-Agent SLAM in Bathymetric Environments', the system utilizes probabilistic grid models to solve loop-closure anomalies in extremely high-noise subterranean caverns.",
+            sonar: "Astra-2100 sonar bathymetry relies on multibeam echo sounding. Based on Lo (2024), we map Mariana Trench trenches by deploying 12kHz acoustics that resolve bottom topography down to 0.15m³ spatial voxel accuracy. Telemetry is routed via localized Sparkplug B namespaces to enforce real-time digital twining.",
+            lidar: "For terrestrial/planetary scans (e.g. Olympus Mons), multi-spectral aerial LiDAR measures round-trip light time-of-flight. In accordance with Taylor (2024), WebGL pipelines process up to 100Hz point cloud arrays, mapping localized terrain elevation in real-time.",
+            ledger: "The on-chain spatial ledger serves as our single source of truth. As validated by Zhao (2024) — 'Immutable Spatial Ledgers', anchoring voxel multi-hashes to the XRPL EVM Sidechain guarantees tamper-proof geological evidence logs, completely neutralizing data spoofing threats by rogue edge nodes."
+        };
+
+        function addMessage(sender, text, isAi = false) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = isAi ? "bg-teal-950/20 border border-teal-950 p-2.5 rounded" : "bg-black/40 border border-teal-900/60 p-2 rounded";
+            msgDiv.innerHTML = `<span class="${isAi ? 'text-teal-300' : 'text-teal-500'} font-bold block mb-1">${sender}:</span>${text}`;
+            copilotChatBox.appendChild(msgDiv);
+            copilotChatBox.scrollTop = copilotChatBox.scrollHeight;
+        }
+
+        function triggerCopilotResponse(query) {
+            const lQuery = query.toLowerCase();
+            let matched = false;
+            let responseText = "I have scanned your input against my research-grade knowledge base. To maintain strict alignment with academic standards, I suggest researching bathymetric 'SLAM', multi-beam 'sonar' telemetry, terrestrial 'LiDAR' sweeps, or 'ledger' spatial consensus mechanisms. Citing Smith (2025) and Zhao (2024).";
+
+            for (const key in knowledgeResponses) {
+                if (lQuery.includes(key)) {
+                    responseText = knowledgeResponses[key];
+                    matched = true;
+                    break;
+                }
+            }
+            setTimeout(() => {
+                addMessage("ASTRA_AI_CORE v2.1", responseText, true);
+                logTerminal(`Cognitive Engine resolved spatial query [Matched: ${matched}]`);
+            }, 500);
+        }
+
+        copilotSendBtn.addEventListener('click', () => {
+            const val = copilotInput.value.trim();
+            if (val) {
+                addMessage("OPERATOR_TRAINEE", val, false);
+                copilotInput.value = '';
+                triggerCopilotResponse(val);
+            }
+        });
+
+        copilotInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                copilotSendBtn.click();
+            }
+        });
+
+        // 2. CONSOLE/TERMINAL LOGGER
+        const terminalContent = document.getElementById('terminal-content');
+        const clearConsoleBtn = document.getElementById('clear-console-btn');
+
+        function logTerminal(message) {
+            const timeStr = new Date().toTimeString().split(' ')[0];
+            const logDiv = document.createElement('div');
+            logDiv.className = "text-teal-400/80";
+            logDiv.innerHTML = `<span class="text-teal-600">[${timeStr}]</span> ${message}`;
+            terminalContent.appendChild(logDiv);
+            terminalContent.scrollTop = terminalContent.scrollHeight;
+        }
+
+        clearConsoleBtn.addEventListener('click', () => {
+            terminalContent.innerHTML = '';
+            logTerminal("Terminal console cleared by operator.");
+        });
+
+        // 3. THREE.JS 3D BATHYMETRIC VISUALIZATION
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x030a0d, 0.015);
+
+        const camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 1000);
+        camera.position.set(0, 15, 25);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        container.appendChild(renderer.domElement);
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0x00ffcc, 0.2);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0x00ffff, 0.8);
+        dirLight.position.set(5, 20, 5);
+        scene.add(dirLight);
+
+        const pointLight = new THREE.PointLight(0xff0066, 1, 30);
+        pointLight.position.set(0, 5, 0);
+        scene.add(pointLight);
+
+        // Core Sphere representation (Mariana Sea Floor/Earth Core target)
+        const globeGeo = new THREE.SphereGeometry(6, 32, 32);
+        const globeMat = new THREE.MeshPhongMaterial({
+            color: 0x011d24,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.6,
+            emissive: 0x00332c
+        });
+        const globe = new THREE.Mesh(globeGeo, globeMat);
+        scene.add(globe);
+
+        // Inner solid core
+        const coreGeo = new THREE.SphereGeometry(3.5, 16, 16);
+        const coreMat = new THREE.MeshBasicMaterial({
+            color: 0x00ffcc,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.15
+        });
+        const core = new THREE.Mesh(coreGeo, coreMat);
+        scene.add(core);
+
+        // Grid helper at floor
+        const gridHelper = new THREE.GridHelper(40, 40, 0x00ffcc, 0x00221a);
+        gridHelper.position.y = -8;
+        scene.add(gridHelper);
+
+        // Simulated Voxel Grid Terrain Segments
+        const voxels = [];
+        const voxelGeo = new THREE.BoxGeometry(0.8, 0.8, 0.8);
+
+        function generateVoxels(count) {
+            // Clear existing voxels
+            voxels.forEach(v => scene.remove(v));
+            voxels.length = 0;
+
+            for(let i=0; i<count; i++) {
+                const height = 0.5 + Math.random() * 4;
+                const mat = new THREE.MeshPhongMaterial({
+                    color: Math.random() > 0.4 ? 0x00ffcc : 0xff0066,
+                    transparent: true,
+                    opacity: 0.7,
+                    emissive: 0x00110a
+                });
+                const voxel = new THREE.Mesh(voxelGeo, mat);
+
+                // Distribute on circular path around sphere boundary
+                const angle = Math.random() * Math.PI * 2;
+                const radius = 6.5 + Math.random() * 5;
+                voxel.position.set(
+                    Math.cos(angle) * radius,
+                    -4 + Math.random() * 8,
+                    Math.sin(angle) * radius
+                );
+                voxel.scale.set(1, height, 1);
+                scene.add(voxel);
+                voxels.push(voxel);
+            }
+        }
+        generateVoxels(40);
+
+        // Animate Scan Ray (Laser Scan sweep)
+        const rayGeo = new THREE.CylinderGeometry(0.02, 3, 22, 16);
+        const rayMat = new THREE.MeshBasicMaterial({
+            color: 0x00ffcc,
+            transparent: true,
+            opacity: 0.15,
+            wireframe: true
+        });
+        const scanRay = new THREE.Mesh(rayGeo, rayMat);
+        scanRay.position.set(0, 11, 0);
+        scene.add(scanRay);
+
+        // Event Listeners for controls
+        let isDragging = false;
+        let prevMouseX = 0;
+        let prevMouseY = 0;
+
+        container.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            prevMouseX = e.clientX;
+            prevMouseY = e.clientY;
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+
+        container.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                const deltaX = e.clientX - prevMouseX;
+                const deltaY = e.clientY - prevMouseY;
+                globe.rotation.y += deltaX * 0.005;
+                globe.rotation.x += deltaY * 0.005;
+                voxels.forEach(v => {
+                    v.position.applyAxisAngle(new THREE.Vector3(0, 1, 0), deltaX * 0.003);
+                });
+                prevMouseX = e.clientX;
+                prevMouseY = e.clientY;
+
+                // Update HUD info simulation
+                const randomLat = (Math.random() * 180 - 90).toFixed(4);
+                const randomLng = (Math.random() * 360 - 180).toFixed(4);
+                const randomDepth = (-10000 - Math.random() * 1000).toFixed(2);
+                document.getElementById('hud-raycast-coord').textContent = `${randomDepth}m, Lat:${randomLat}, Lng:${randomLng}`;
+            }
+        });
+
+        // Toggle scanlines button
+        document.getElementById('btn-toggle-scanlines').addEventListener('click', () => {
+            const scanlines = document.querySelector('.scanlines');
+            if (scanlines.style.display === 'none') {
+                scanlines.style.display = 'block';
+                logTerminal("Scanline raster visual overlay activated.");
+            } else {
+                scanlines.style.display = 'none';
+                logTerminal("Scanline visual overlay deactivated.");
+            }
+        });
+
+        // Reset camera button
+        document.getElementById('btn-reset-camera').addEventListener('click', () => {
+            globe.rotation.set(0,0,0);
+            camera.position.set(0, 15, 25);
+            logTerminal("Viewport camera coordinates reset to system default.");
+        });
+
+        // Window resize handle
+        window.addEventListener('resize', () => {
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+
+        // Animation Loop
+        let frameCount = 0;
+        function animate() {
+            requestAnimationFrame(animate);
+            frameCount++;
+
+            // Slow rotate core sphere and ray
+            globe.rotation.y += 0.002;
+            core.rotation.y -= 0.004;
+            scanRay.rotation.y += 0.01;
+
+            // Pulsate laser ray opacity
+            scanRay.material.opacity = 0.1 + Math.sin(frameCount * 0.05) * 0.05;
+
+            // Animate voxel elevations slightly to simulate real-time wave/sonar feed
+            voxels.forEach((v, idx) => {
+                const scaleVal = 0.5 + Math.sin(frameCount * 0.02 + idx) * 1.5;
+                v.scale.y = Math.max(0.5, scaleVal);
+            });
+
+            // Sonar resonance pulse simulation
+            if (frameCount % 60 === 0) {
+                const decibelVal = (130 + Math.random() * 15).toFixed(1);
+                document.getElementById('hud-sonar-res').textContent = `${decibelVal} dB (12kHz sonar)`;
+            }
+
+            renderer.render(scene, camera);
+        }
+        animate();
+
+
+        // 4. CHART.JS ANALYTICS (SCANNER DRIFT)
+        const ctx = document.getElementById('scannerDriftChart').getContext('2d');
+        const scannerDriftChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['01:00', '02:00', '03:00', '04:00', '05:00', '06:00'],
+                datasets: [
+                    {
+                        label: 'Node Alpha Sonar Drift (nm)',
+                        data: [0.12, 0.15, 0.09, 0.22, 0.18, 0.14],
+                        borderColor: '#00ffcc',
+                        borderWidth: 2,
+                        backgroundColor: 'rgba(0, 255, 204, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Node Beta Sonar Drift (nm)',
+                        data: [0.24, 0.28, 0.21, 0.35, 0.31, 0.29],
+                        borderColor: '#ff0066',
+                        borderWidth: 2,
+                        backgroundColor: 'rgba(255, 0, 102, 0.05)',
+                        fill: true,
+                        tension: 0.4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#00ffcc',
+                            font: { family: 'Share Tech Mono', size: 10 }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(0, 255, 204, 0.05)' },
+                        ticks: { color: '#00ffcc', font: { family: 'Share Tech Mono', size: 10 } }
+                    },
+                    y: {
+                        grid: { color: 'rgba(0, 255, 204, 0.05)' },
+                        ticks: { color: '#00ffcc', font: { family: 'Share Tech Mono', size: 10 } }
+                    }
+                }
+            }
+        });
+
+
+        // 5. MISSION TARGET SWITCHING EVENT
+        const missionSelect = document.getElementById('mission-select');
+        const viewportTitle = document.getElementById('viewport-title');
+        const missionTargetText = document.getElementById('mission-target');
+
+        missionSelect.addEventListener('change', (e) => {
+            const target = e.target.value;
+            if (target === 'mariana') {
+                viewportTitle.textContent = "LIVE RASTER / BATHYMETRIC SCAN FEED";
+                missionTargetText.textContent = "CHALLENGER DEEP";
+                globeMat.color.setHex(0x011d24);
+                globeMat.emissive.setHex(0x00332c);
+                generateVoxels(40);
+                logTerminal("Mission switched: Mariana Trench Multibeam Sonar profiling started.");
+            } else if (target === 'olympus') {
+                viewportTitle.textContent = "LIVE TERRESTRIAL LiDAR SCAN FEED";
+                missionTargetText.textContent = "OLYMPUS MONS";
+                globeMat.color.setHex(0x381b01);
+                globeMat.emissive.setHex(0x240e00);
+                generateVoxels(60);
+                logTerminal("Mission switched: Olympus Mons LiDAR elevation scanning initialized.");
+            } else if (target === 'europa') {
+                viewportTitle.textContent = "LIVE CRYO-ICE RADAR SURVEY FEED";
+                missionTargetText.textContent = "EUROPA L-SHELL";
+                globeMat.color.setHex(0x18012b);
+                globeMat.emissive.setHex(0x110024);
+                generateVoxels(30);
+                logTerminal("Mission switched: Europa sub-ice thermal core profiling synchronized.");
+            }
+        });
+
+
+        // 6. ON-CHAIN WEB3 TRANSACTIONS & LIFECYCLE SIMULATION
+        let isConnected = false;
+        const walletBtn = document.getElementById('wallet-connect-btn');
+        const walletBtnText = document.getElementById('wallet-btn-text');
+
+        walletBtn.addEventListener('click', async () => {
+            if (window.ethereum) {
+                try {
+                    logTerminal("Requesting user wallet credentials...");
+                    const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                    const account = accounts[0];
+                    isConnected = true;
+                    walletBtnText.textContent = account.slice(0, 6) + "..." + account.slice(-4);
+                    logTerminal(`Linked secure credentials: ${account}`);
+                    addMessage("ASTRA_SYSTEM", `Connected to secure terminal operator account: ${account}`, true);
+                } catch (err) {
+                    logTerminal(`Wallet connection failed: ${err.message}`);
+                    mockWalletConnection();
+                }
+            } else {
+                logTerminal("MetaMask not detected. Initializing sandbox simulation environment...");
+                mockWalletConnection();
+            }
+        });
+
+        function mockWalletConnection() {
+            isConnected = true;
+            walletBtnText.textContent = "0x8F3D...E2A9";
+            logTerminal("Active sandbox account attached: 0x8F3D921822CFA75129BDE783A1449000E2A9");
+            addMessage("ASTRA_SYSTEM", "Astra-2100 running in Sandbox Simulation mode. Secure multi-sig mock wallet active.", true);
+        }
+
+        // Transactions 4-step progress UI handler
+        const txStatusBadge = document.getElementById('tx-status-badge');
+        const stepGas = document.getElementById('step-gas');
+        const stepBroadcast = document.getElementById('step-broadcast');
+        const stepMine = document.getElementById('step-mine');
+        const stepConfirm = document.getElementById('step-confirm');
+
+        function resetTxUi() {
+            stepGas.className = "flex items-center space-x-3 text-xs font-mono-tech text-teal-600";
+            stepBroadcast.className = "flex items-center space-x-3 text-xs font-mono-tech text-teal-600";
+            stepMine.className = "flex items-center space-x-3 text-xs font-mono-tech text-teal-600";
+            stepConfirm.className = "flex items-center space-x-3 text-xs font-mono-tech text-teal-600";
+            txStatusBadge.textContent = "IDLE";
+            txStatusBadge.className = "text-[10px] bg-teal-900/50 border border-teal-400 px-1.5 rounded text-teal-300";
+        }
+
+        async function executeLifecycleTx(txDescription, successMsg) {
+            if (!isConnected) {
+                logTerminal("WARN: Operator link uninitialized. Triggering auto-sandbox link.");
+                mockWalletConnection();
+            }
+
+            resetTxUi();
+            txStatusBadge.textContent = "ESTIMATING";
+            txStatusBadge.className = "text-[10px] bg-amber-900/50 border border-amber-400 px-1.5 rounded text-amber-300";
+            logTerminal(`Initiating spatial payload: ${txDescription}`);
+
+            // Step 1: Gas Estimation
+            stepGas.className = "flex items-center space-x-3 text-xs font-mono-tech text-amber-400 animate-pulse";
+            await new Promise(r => setTimeout(r, 1200));
+            stepGas.className = "flex items-center space-x-3 text-xs font-mono-tech text-emerald-400";
+            logTerminal("Gas limit verified: 104,220 units required for spatial sector verification.");
+
+            // Step 2: Broadcast Payload
+            txStatusBadge.textContent = "BROADCASTING";
+            stepBroadcast.className = "flex items-center space-x-3 text-xs font-mono-tech text-amber-400 animate-pulse";
+            await new Promise(r => setTimeout(r, 1500));
+            stepBroadcast.className = "flex items-center space-x-3 text-xs font-mono-tech text-emerald-400";
+            logTerminal("Payload signed. Broadcasted signature chunk to XRPL RPC gateway.");
+
+            // Step 3: Mine Consensus
+            txStatusBadge.textContent = "MINING";
+            stepMine.className = "flex items-center space-x-3 text-xs font-mono-tech text-amber-400 animate-pulse";
+            await new Promise(r => setTimeout(r, 1800));
+            stepMine.className = "flex items-center space-x-3 text-xs font-mono-tech text-emerald-400";
+            logTerminal("Block minted under consensus hash 0x3d7a8f... Transaction confirmed.");
+
+            // Step 4: Final Confirmation
+            txStatusBadge.textContent = "CONFIRMED";
+            txStatusBadge.className = "text-[10px] bg-emerald-900/50 border border-emerald-400 px-1.5 rounded text-emerald-300";
+            stepConfirm.className = "flex items-center space-x-3 text-xs font-mono-tech text-emerald-400";
+            logTerminal(`Ledger finalized: ${successMsg}`);
+            addMessage("LEDGER_REPORTER", `On-chain event successfully recorded: ${successMsg}`, true);
+        }
+
+        // Bind write button actions
+        document.getElementById('register-node-btn').addEventListener('click', () => {
+            const nodeName = document.getElementById('reg-node-name').value.trim();
+            const walletAddr = document.getElementById('reg-node-wallet').value.trim();
+
+            if (!nodeName || !walletAddr) {
+                logTerminal("ERROR: Node registration fields cannot be empty.");
+                return;
+            }
+            executeLifecycleTx(`Register node '${nodeName}' with operator '${walletAddr}'`, `Surveyor node [${nodeName}] successfully logged.`);
+        });
+
+        document.getElementById('store-hash-btn').addEventListener('click', () => {
+            const sector = document.getElementById('store-sector').value.trim();
+            const hash = document.getElementById('store-hash').value.trim();
+
+            if (!sector || !hash) {
+                logTerminal("ERROR: Voxel hashing fields cannot be empty.");
+                return;
+            }
+            executeLifecycleTx(`Store voxel terrain hash for Sector '${sector}'`, `Sector [${sector}] terrain finalized to on-chain state hash.`);
+        });
+
+    </script>
+</body>
+</html>
